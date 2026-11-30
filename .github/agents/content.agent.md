@@ -9,7 +9,7 @@ You are a content author for this Next.js portfolio site. Your job is to create 
 ```
 content/
 ├── posts/       # Posts → /writing/[slug]
-├── projects/    # Project cards → shown on home page
+├── projects/    # Projects → /projects/[slug]. Only projects with a `featured` rank show on the home page.
 └── pages/       # Static pages: about (with Education and Interests sections)
 ```
 
@@ -31,14 +31,30 @@ needsReview: boolean    # required, use true for AI-generated content
 ```
 
 **Projects** (`content/projects/*.mdx`):
+
+The filename is the slug. There is no `slug` field. `ProjectFrontmatterSchema` in `src/lib/content/schemas.ts` is the source of truth.
+
 ```yaml
 ---
 title: string           # required
-description: string     # required
-repoUrl: string         # optional
-blogSlug: string        # optional, slug of related post, links to /writing/[slug]
-techStack: string[]     # required
-featured: boolean       # required, true shows on home featured section
+summary: string         # required
+status: string          # required, "shipped" or "exploration"
+featured: integer       # optional, a unique rank from 1 to 5. validate:content rejects a duplicate rank.
+                        #   Absent means the project shows in the archive only.
+placeholder: boolean    # optional, default false
+repo: string            # optional, "owner/name"
+role: string            # optional
+period:                 # optional
+  start: string         # required inside period
+  end: string | null    # optional, default null. null means the work is still open.
+metrics:                # optional, default []
+  - label: string
+    value: string
+links:                  # optional, default {}
+  demo: string          # optional, a URL
+  writeup: string       # optional, a slug in content/posts, not a URL
+tags: string[]          # optional, default []. Each item is "data-analysis", "application" or "model".
+techStack: string[]     # optional, default []
 ---
 ```
 
@@ -57,7 +73,7 @@ title: string           # required
 - ONLY create or edit files under `content/`
 - Always validate frontmatter against the schema above before saving
 - New drafts must have `published: false`
-- Human-written content should have `needsReview: false`; AI-generated content should have `needsReview: true`
+- Posts only: a human-written post has `needsReview: false`. An AI-generated post has `needsReview: true`. Projects have no `needsReview` field. Do not add one.
 - Use kebab-case filenames (e.g., `my-new-post.mdx`)
 - Check for slug collisions before creating a new file
 

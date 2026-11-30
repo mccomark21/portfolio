@@ -1,6 +1,6 @@
 # portfolio
 
-A Next.js portfolio site showcasing projects, write-ups, and professional information. Built with MDX for dynamic content and Tailwind CSS for styling. Deployed as a static site to GitHub Pages.
+A Next.js portfolio site showcasing projects, write-ups, and professional information. Built with MDX for dynamic content and Tailwind CSS for styling. Deployed as a static site to AWS S3 and CloudFront.
 
 ## Tech Stack
 
@@ -66,14 +66,32 @@ needsReview: false                # Optional review flag
 
 ### Projects (`content/projects/*.mdx`)
 
+The filename is the slug. The frontmatter has no `slug` field.
+`ProjectFrontmatterSchema` in `src/lib/content/schemas.ts` is the source of truth.
+
 ```yaml
 ---
-title: "Project Name"
-description: "Short description"
-repoUrl: "https://..."            # Optional
-blogSlug: "related-post-slug"     # Optional link to /writing/[slug]
-techStack: ["Tech", "Stack"]      # Optional array
-featured: false                    # Optional; highlights on home page
+title: "Project Name"             # Required
+summary: "One-line summary"       # Required; layer 1 of the project page
+status: "shipped"                 # Required; "shipped" or "exploration"
+featured: 1                       # Optional; unique integer rank from 1 to 5.
+                                  # validate:content rejects a duplicate rank.
+                                  # Absent means the project shows in the archive only.
+placeholder: false                # Optional; default false
+repo: "owner/name"                # Optional
+role: "Role on the project"       # Optional
+period:                           # Optional
+  start: "2024-01"                # Required inside period
+  end: null                       # Optional; default null. null means the work is still open.
+metrics:                          # Optional; default []
+  - label: "Metric name"
+    value: "Metric value"
+links:                            # Optional; default {}
+  demo: "https://..."             # Optional; a URL
+  writeup: "related-post-slug"    # Optional; a slug in content/posts, not a URL
+tags: ["data-analysis"]           # Optional; default []. Each item is
+                                  # "data-analysis", "application" or "model".
+techStack: ["Tech", "Stack"]      # Optional; default []
 ---
 ```
 
@@ -115,6 +133,7 @@ Each page has its own route file under `src/app/`:
 | `npm run build` | Build static export to `out/` directory |
 | `npm start` | Start production server |
 | `npm run lint` | Run ESLint checks |
+| `npm run typecheck` | Run the TypeScript compiler with no output (`tsc --noEmit`) |
 | `npm run validate:content` | Validate content schemas |
 
 ## Local Development
@@ -204,18 +223,21 @@ npm run build
 
 Output is written to `out/` directory.
 
-### GitHub Pages Deployment
+### AWS Deployment
 
-Deployment is automated via GitHub Actions (`.github/workflows/deploy.yml`):
+The workflow `.github/workflows/deploy.yml` deploys the site to AWS S3 and CloudFront.
+It runs on each push to `main` and on a manual dispatch.
 
-1. Pushes to `main` trigger a build
-2. Next.js generates a static export to `out/`
-3. Output is deployed to `gh-pages` branch
+1. The workflow builds the static export to `out/` and checks it for placeholder content.
+2. The workflow builds the resume PDF into `out/`.
+3. The workflow gets a GitHub OIDC token and assumes the `portfolio-deploy` IAM role. The repo stores no AWS key.
+4. The workflow syncs `out/` to the S3 bucket.
+5. The workflow invalidates the CloudFront cache.
 
-The build targets the root of a domain. `basePath` is `""`, so the export is not
-served correctly from the GitHub Pages project subpath
-(`https://mccomark21.github.io/portfolio`). A custom domain must be configured
-for the deployed site to resolve its assets.
+The role, the bucket and the distribution come from the Terraform in `infra/bootstrap` and `infra/site`.
+Read `deploy.yml` and `infra/` for their values.
+
+The build targets the root of a domain, because `basePath` is `""`.
 
 ### Configuration
 
