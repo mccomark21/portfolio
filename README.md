@@ -67,6 +67,8 @@ Run `npm run validate:content` to check the frontmatter and the JSON files again
 The schemas cannot express these rules:
 
 - The filename is the slug. A project has no `slug` field.
+- A post with `published: false` does not show on the site. The default is `false`, so a new post is a draft until you set `published: true`.
+- An AI-generated post sets `needsReview: true`. A post that a human wrote sets `needsReview: false`.
 - `featured` on a project is a rank from 1 to 5, and each rank is unique. `validate:content` rejects a duplicate rank.
 - `links.writeup` on a project is the slug of a post in `content/posts`, not a URL. `validate:content` checks that the post exists.
 - Each static page has its own route file under `src/app/`. For example, `about.mdx` → `/about`.
