@@ -1,0 +1,33 @@
+name: Release Please
+
+# release-please reads the Conventional Commits on main. It keeps one release
+# PR open with the next version and the CHANGELOG. A merge of that PR makes
+# the git tag and the GitHub release. See the "Releases" section in README.md.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+# This job changes only GitHub objects: the release PR, its branch, the tag and
+# the release. It does not build or deploy the site. deploy.yml does that.
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+
+    steps:
+      # GitHub does not start workflows for events that GITHUB_TOKEN makes.
+      # With only GITHUB_TOKEN, CI does not run on the release PR. The owner can
+      # add a RELEASE_PLEASE_TOKEN secret so that CI runs on it.
+      - uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
