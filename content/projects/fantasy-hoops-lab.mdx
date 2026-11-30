@@ -1,0 +1,88 @@
+---
+title: "Fantasy Hoops Lab"
+summary: "Custom fantasy basketball tools for one 14-team Yahoo head-to-head league, published as a small website. My team punts FG%, FT% and TO, so the tools rank players and plan moves for the 6 categories that it tries to win: PTS, REB, AST, 3PM, BLK and STL."
+status: "shipped"
+featured: 1
+placeholder: false
+repo: "mccomark21/fantasy-hoops-lab"
+period:
+  start: "2025-12"
+  end: null
+metrics:
+  - label: "League teams"
+    value: "14"
+  - label: "Categories targeted"
+    value: "6"
+links:
+  demo: "https://mccomark21.github.io/fantasy-hoops-lab/"
+tags: ["data-analysis", "application"]
+techStack: ["Python", "pandas", "numpy", "Playwright", "nba_api", "Beautiful Soup"]
+---
+
+Fantasy Hoops Lab is a set of custom fantasy basketball tools for one league, published as a small website. It started as custom draft rankings for my league. It grew into a site with one page for each big decision of the season.
+
+## The problem
+
+I manage one team in a 14-team Yahoo head-to-head league. The draft is an auction with a $200 budget, and the fantasy playoffs are weeks 19 to 21.
+
+The public apps rank players on all 9 categories. My team punts 3 of them: FG%, FT% and TO. A ranking that counts those categories does not fit the team. I wanted rankings and plans built for the 6 categories that I try to win: PTS, REB, AST, 3PM, BLK and STL.
+
+## What the site does
+
+Each page of the site helps with one decision: who is on the roster, how to use this week's adds, which free agents fit, and which trades help in the playoffs. Other pages cover player report cards, the playoff core, the other teams' playoff weeks and player luck.
+
+Each tool reads the real league and does the math in Python. Then it writes a static HTML page, and GitHub Pages serves the site.
+
+![The Home page](/images/projects/fantasy-hoops-lab/home.png)
+
+_Home: what each page does, and the league._
+
+![The Adds plan page](/images/projects/fantasy-hoops-lab/adds.png)
+
+_Adds plan: the Schedule Skyline and the best plans with 1 to 4 adds._
+
+![The Free agents page](/images/projects/fantasy-hoops-lab/free-agents.png)
+
+_Free agents: the player for each add, with filters._
+
+![The Trades page](/images/projects/fantasy-hoops-lab/trade.png)
+
+_Trades: 1-for-1 trades for playoff weeks 19 to 21._
+
+## Methods
+
+**Player values.** The draft values use weighted per-game z-scores. The player pool is the top 140 players: 14 teams × 10 roster spots. The value counts only the 6 categories that the team tries to win.
+
+**The adds planner.** The planner finds the open starting slots on each day of the fantasy week. It then recommends which NBA teams and positions to add in each stream spot, and on which day. A start on a light night (6 or fewer NBA games) scores 1.25, and a start on a heavy night scores 1. At that weight, 4 light-night starts score the same as 5 heavy-night starts, so the plan seldom gives up a real start.
+
+**The trade search.** The trade tool suggests 1-for-1 trades with the other teams. In each suggestion, the value of the incoming player is inside a value band around the player I give. The suggestions rank by the gain in my started games in playoff weeks 19 to 21. A fit note under each incoming player tells how he fits my playoff starts in those weeks.
+
+**The auction simulator.** For the draft, a simulator runs the league's auction many times. The other teams are bots that bid with random noise. After each auction, the top teams play the playoff weeks head to head. The simulator reports a title percent for each keeper candidate. The draft tools are local pages, and they are not on the public site.
+
+**Luck.** A "luck" z-score compares a player's makes this season with the makes that his chances expect, for example steals against deflections, or 3-pointers made against 3-pointers attempted. The chances and the makes come from NBA.com tracking stats. A negative z means unlucky.
+
+## Schedule views
+
+The Schedule Skyline shows the NBA games of each night of the fantasy week, with a ladder of the best plans with 1 to 4 adds. A separate tool makes the same pictures for a weekly post, from the NBA schedule only. These two images come from the week of Nov 9–15, 2026.
+
+![Schedule Skyline, Nov 9–15, 2026. A chart of the NBA games of each night: Mon 8, Tue 6, Wed 10, Thu 4, Fri 9, Sat 5, Sun 9. Light nights (6 or fewer games): Tue, Thu, Sat. Anchor night: Thu (4 games).](/images/projects/fantasy-hoops-lab/skyline.png)
+
+_The Skyline: the NBA games of each night. A light night has 6 or fewer games._
+
+![The add ladder of Nov 9–15, 2026: the most games for one roster spot that is open each day, with 1 to 4 adds. 1 add gives 4 games, 2 adds give 5 games, 3 adds give 6 games and 4 adds give 7 games.](/images/projects/fantasy-hoops-lab/ladder.png)
+
+_The add ladder: the most games that one open roster spot gets with 1 to 4 adds._
+
+## Constraints
+
+The league pages need two inputs by hand:
+
+- **A sign-in to the league site.** The tools read the league with Playwright and a saved sign-in, not with the Yahoo API. The first run opens a browser window, and I sign in by hand. Later runs use the saved session until it expires.
+- **A projections file.** The season projections are a Basketball Monster export that I download by hand.
+
+Because of these inputs, this portfolio does not rebuild the league pages. It shows screenshots of the live site and links to it instead.
+
+## Links
+
+- [The live site](https://mccomark21.github.io/fantasy-hoops-lab/)
+- [The source on GitHub](https://github.com/mccomark21/fantasy-hoops-lab)
