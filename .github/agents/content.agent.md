@@ -26,7 +26,7 @@ summary: string         # required, used in listing cards
 repoUrl: string         # optional
 techStack: string[]     # required, list of tech names
 published: boolean      # required, use false for drafts
-needsReview: boolean    # required, use true for AI-generated content
+needsReview: boolean    # optional, default false. Use true for AI-generated content.
 ---
 ```
 
@@ -38,7 +38,7 @@ The filename is the slug. There is no `slug` field. `ProjectFrontmatterSchema` i
 ---
 title: string           # required
 summary: string         # required
-status: string          # required, "shipped" or "exploration"
+status: "shipped" | "exploration"  # required
 featured: integer       # optional, a unique rank from 1 to 5. validate:content rejects a duplicate rank.
                         #   Absent means the project shows in the archive only.
 placeholder: boolean    # optional, default false
