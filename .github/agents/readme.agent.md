@@ -11,7 +11,7 @@ The README should accurately cover:
 - **Project overview** — what this portfolio is and who it's for
 - **Tech stack** — framework, styling, content system, deployment target
 - **Project structure** — key directories and what they contain
-- **Content model** — how posts, projects, and static pages work; frontmatter fields
+- **Content model** — how posts, projects, and static pages work. Name the schema in `src/lib/content/schemas.ts` for each content type. Do not copy the frontmatter field lists, because a copy drifts from the schema.
 - **npm scripts** — all scripts from `package.json` with descriptions
 - **Deployment** — static export served from the root of a custom domain, branch/workflow
 - **Local development** — how to run the dev server and build

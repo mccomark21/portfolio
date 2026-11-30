@@ -12,7 +12,7 @@ The LLM ingestion pipeline (`ingest-repo.mjs`, `llm-client.mjs`, `refresh-conten
 |--------|-------------|---------|
 | `scripts/validate-content.mjs` | `npm run validate:content` | Validates all MDX frontmatter against the Zod schemas |
 
-Note: `scripts/validate-content.mjs` is referenced by `package.json` but is not present in the repository. It is restored as part of the project schema work.
+`scripts/validate-content.mjs` imports the schemas from `src/lib/content/schemas.ts`. It also rejects a duplicate `featured` rank and a `links.writeup` that names no post.
 
 ## Data Files
 

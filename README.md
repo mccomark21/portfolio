@@ -1,6 +1,6 @@
 # portfolio
 
-A Next.js portfolio site showcasing projects, write-ups, and professional information. Built with MDX for dynamic content and Tailwind CSS for styling. Deployed as a static site to GitHub Pages.
+A Next.js portfolio site showcasing projects, write-ups, and professional information. Built with MDX for dynamic content and Tailwind CSS for styling. Deployed as a static site to AWS S3 and CloudFront.
 
 ## Tech Stack
 
@@ -49,63 +49,29 @@ content/
 ## Content Model
 
 All content uses frontmatter (YAML) for metadata and MDX for body content.
+The Zod schemas in `src/lib/content/schemas.ts` define each frontmatter and JSON file.
+This README does not copy the field lists, because a copy drifts from the schema.
+Read the schema for the fields, their types and their defaults.
 
-### Posts (`content/posts/*.mdx`)
+| Content | Schema |
+|---------|--------|
+| Posts (`content/posts/*.mdx`) | `PostFrontmatterSchema` |
+| Projects (`content/projects/*.mdx`) | `ProjectFrontmatterSchema` |
+| Static pages (`content/pages/*.mdx`) | `StaticPageFrontmatterSchema` |
+| Skills manifest (`content/skills.json`) | `SkillsManifestSchema` |
+| Watched repos (`content/repos.json`) | `ReposManifestSchema` |
+| Resume (`content/resume.json`) | `ResumeSchema` |
 
-```yaml
----
-title: "Post Title"
-date: "YYYY-MM-DD"
-summary: "Brief description"
-repoUrl: "https://..."           # Optional
-techStack: ["Tech", "Stack"]      # Optional array
-published: true                    # Required; hides unpublished posts
-needsReview: false                # Optional review flag
----
-```
+Run `npm run validate:content` to check the frontmatter and the JSON files against these schemas.
 
-### Projects (`content/projects/*.mdx`)
+The schemas cannot express these rules:
 
-```yaml
----
-title: "Project Name"
-description: "Short description"
-repoUrl: "https://..."            # Optional
-blogSlug: "related-post-slug"     # Optional link to /writing/[slug]
-techStack: ["Tech", "Stack"]      # Optional array
-featured: false                    # Optional; highlights on home page
----
-```
-
-### Static Pages (`content/pages/*.mdx`)
-
-```yaml
----
-title: "Page Title"
----
-```
-
-Each page has its own route file under `src/app/`:
-- `about.mdx` → `/about`
-
-### Skills Manifest (`content/skills.json`)
-
-```json
-{
-  "generatedAt": "ISO 8601 timestamp",
-  "categories": [
-    {
-      "category": "Category Name",
-      "skills": [
-        {
-          "name": "Skill Name",
-          "projects": ["project-slug-1", "project-slug-2"]
-        }
-      ]
-    }
-  ]
-}
-```
+- The filename is the slug. A project has no `slug` field.
+- A post with `published: false` does not show on the site. The default is `false`, so a new post is a draft until you set `published: true`.
+- An AI-generated post sets `needsReview: true`. A post that a human wrote sets `needsReview: false`.
+- `featured` on a project is a rank from 1 to 5, and each rank is unique. `validate:content` rejects a duplicate rank.
+- `links.writeup` on a project is the slug of a post in `content/posts`, not a URL. `validate:content` checks that the post exists.
+- Each static page has its own route file under `src/app/`. For example, `about.mdx` → `/about`.
 
 ## npm Scripts
 
@@ -115,6 +81,7 @@ Each page has its own route file under `src/app/`:
 | `npm run build` | Build static export to `out/` directory |
 | `npm start` | Start production server |
 | `npm run lint` | Run ESLint checks |
+| `npm run typecheck` | Run the TypeScript compiler with no output (`tsc --noEmit`) |
 | `npm run validate:content` | Validate content schemas |
 
 ## Local Development
@@ -204,18 +171,21 @@ npm run build
 
 Output is written to `out/` directory.
 
-### GitHub Pages Deployment
+### AWS Deployment
 
-Deployment is automated via GitHub Actions (`.github/workflows/deploy.yml`):
+The workflow `.github/workflows/deploy.yml` deploys the site to AWS S3 and CloudFront.
+It runs on each push to `main` and on a manual dispatch.
 
-1. Pushes to `main` trigger a build
-2. Next.js generates a static export to `out/`
-3. Output is deployed to `gh-pages` branch
+1. The workflow builds the static export to `out/` and checks it for placeholder content.
+2. The workflow builds the resume PDF into `out/`.
+3. The workflow gets a GitHub OIDC token and assumes the `portfolio-deploy` IAM role. The repo stores no AWS key.
+4. The workflow syncs `out/` to the S3 bucket.
+5. The workflow invalidates the CloudFront cache.
 
-The build targets the root of a domain. `basePath` is `""`, so the export is not
-served correctly from the GitHub Pages project subpath
-(`https://mccomark21.github.io/portfolio`). A custom domain must be configured
-for the deployed site to resolve its assets.
+The role, the bucket and the distribution come from the Terraform in `infra/bootstrap` and `infra/site`.
+Read `deploy.yml` and `infra/` for their values.
+
+The build targets the root of a domain, because `basePath` is `""`.
 
 ### Configuration
 
