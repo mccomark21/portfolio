@@ -49,81 +49,27 @@ content/
 ## Content Model
 
 All content uses frontmatter (YAML) for metadata and MDX for body content.
+The Zod schemas in `src/lib/content/schemas.ts` define each frontmatter and JSON file.
+This README does not copy the field lists, because a copy drifts from the schema.
+Read the schema for the fields, their types and their defaults.
 
-### Posts (`content/posts/*.mdx`)
+| Content | Schema |
+|---------|--------|
+| Posts (`content/posts/*.mdx`) | `PostFrontmatterSchema` |
+| Projects (`content/projects/*.mdx`) | `ProjectFrontmatterSchema` |
+| Static pages (`content/pages/*.mdx`) | `StaticPageFrontmatterSchema` |
+| Skills manifest (`content/skills.json`) | `SkillsManifestSchema` |
+| Watched repos (`content/repos.json`) | `ReposManifestSchema` |
+| Resume (`content/resume.json`) | `ResumeSchema` |
 
-```yaml
----
-title: "Post Title"
-date: "YYYY-MM-DD"
-summary: "Brief description"
-repoUrl: "https://..."           # Optional
-techStack: ["Tech", "Stack"]      # Optional array
-published: true                    # Required; hides unpublished posts
-needsReview: false                # Optional review flag
----
-```
+Run `npm run validate:content` to check the frontmatter and the JSON files against these schemas.
 
-### Projects (`content/projects/*.mdx`)
+The schemas cannot express these rules:
 
-The filename is the slug. The frontmatter has no `slug` field.
-`ProjectFrontmatterSchema` in `src/lib/content/schemas.ts` is the source of truth.
-
-```yaml
----
-title: "Project Name"             # Required
-summary: "One-line summary"       # Required; layer 1 of the project page
-status: "shipped"                 # Required; "shipped" or "exploration"
-featured: 1                       # Optional; unique integer rank from 1 to 5.
-                                  # validate:content rejects a duplicate rank.
-                                  # Absent means the project shows in the archive only.
-placeholder: false                # Optional; default false
-repo: "owner/name"                # Optional
-role: "Role on the project"       # Optional
-period:                           # Optional
-  start: "2024-01"                # Required inside period
-  end: null                       # Optional; default null. null means the work is still open.
-metrics:                          # Optional; default []
-  - label: "Metric name"
-    value: "Metric value"
-links:                            # Optional; default {}
-  demo: "https://..."             # Optional; a URL
-  writeup: "related-post-slug"    # Optional; a slug in content/posts, not a URL
-tags: ["data-analysis"]           # Optional; default []. Each item is
-                                  # "data-analysis", "application" or "model".
-techStack: ["Tech", "Stack"]      # Optional; default []
----
-```
-
-### Static Pages (`content/pages/*.mdx`)
-
-```yaml
----
-title: "Page Title"
----
-```
-
-Each page has its own route file under `src/app/`:
-- `about.mdx` → `/about`
-
-### Skills Manifest (`content/skills.json`)
-
-```json
-{
-  "generatedAt": "ISO 8601 timestamp",
-  "categories": [
-    {
-      "category": "Category Name",
-      "skills": [
-        {
-          "name": "Skill Name",
-          "projects": ["project-slug-1", "project-slug-2"]
-        }
-      ]
-    }
-  ]
-}
-```
+- The filename is the slug. A project has no `slug` field.
+- `featured` on a project is a rank from 1 to 5, and each rank is unique. `validate:content` rejects a duplicate rank.
+- `links.writeup` on a project is the slug of a post in `content/posts`, not a URL. `validate:content` checks that the post exists.
+- Each static page has its own route file under `src/app/`. For example, `about.mdx` → `/about`.
 
 ## npm Scripts
 

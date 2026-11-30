@@ -17,61 +17,29 @@ Slugs are derived from filenames: `my-post.mdx` → `/writing/my-post`.
 
 ## Frontmatter Schemas
 
-**Blog posts** (`content/posts/*.mdx`):
-```yaml
----
-title: string           # required
-date: string            # required, ISO format (YYYY-MM-DD)
-summary: string         # required, used in listing cards
-repoUrl: string         # optional
-techStack: string[]     # required, list of tech names
-published: boolean      # required, use false for drafts
-needsReview: boolean    # optional, default false. Use true for AI-generated content.
----
-```
+The Zod schemas in `src/lib/content/schemas.ts` define the frontmatter. Read the schema before you write frontmatter. This file does not copy the field lists, because a copy drifts from the schema.
 
-**Projects** (`content/projects/*.mdx`):
+| Content | Schema |
+|---------|--------|
+| Posts (`content/posts/*.mdx`) | `PostFrontmatterSchema` |
+| Projects (`content/projects/*.mdx`) | `ProjectFrontmatterSchema` |
+| Static pages (`content/pages/*.mdx`) | `StaticPageFrontmatterSchema` |
 
-The filename is the slug. There is no `slug` field. `ProjectFrontmatterSchema` in `src/lib/content/schemas.ts` is the source of truth.
+`npm run validate:content` checks all frontmatter against these schemas. Run it after each change, or ask the owner to run it. CI also runs it on each pull request.
 
-```yaml
----
-title: string           # required
-summary: string         # required
-status: "shipped" | "exploration"  # required
-featured: integer       # optional, a unique rank from 1 to 5. validate:content rejects a duplicate rank.
-                        #   Absent means the project shows in the archive only.
-placeholder: boolean    # optional, default false
-repo: string            # optional, "owner/name"
-role: string            # optional
-period:                 # optional
-  start: string         # required inside period
-  end: string | null    # optional, default null. null means the work is still open.
-metrics:                # optional, default []
-  - label: string
-    value: string
-links:                  # optional, default {}
-  demo: string          # optional, a URL
-  writeup: string       # optional, a slug in content/posts, not a URL
-tags: string[]          # optional, default []. Each item is "data-analysis", "application" or "model".
-techStack: string[]     # optional, default []
----
-```
+The schemas cannot express these rules:
 
-**Static pages** (`content/pages/*.mdx`):
-```yaml
----
-title: string           # required
----
-```
+- The filename is the slug. A project has no `slug` field.
+- `featured` on a project is a rank from 1 to 5, and each rank is unique. `validate:content` rejects a duplicate rank. A project with no `featured` rank shows in the archive only.
+- `links.writeup` on a project is the slug of a post in `content/posts`, not a URL.
 
 ## Constraints
 
-- DO NOT run any scripts or terminal commands
+- DO NOT run any scripts or terminal commands, except `npm run validate:content`
 - DO NOT modify `skills.json` or `repos.json` directly — those are managed by the pipeline agent
 - DO NOT edit any files under `src/`
 - ONLY create or edit files under `content/`
-- Always validate frontmatter against the schema above before saving
+- Always check frontmatter against the schema in `src/lib/content/schemas.ts` before saving
 - New drafts must have `published: false`
 - Posts only: a human-written post has `needsReview: false`. An AI-generated post has `needsReview: true`. Projects have no `needsReview` field. Do not add one.
 - Use kebab-case filenames (e.g., `my-new-post.mdx`)
