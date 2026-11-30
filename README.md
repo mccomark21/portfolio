@@ -196,6 +196,21 @@ Key settings in `next.config.ts`:
 - `images.unoptimized: true` — Required for static export
 - `trailingSlash: true` — Consistent URL routing
 
+## Releases
+
+The project uses Semantic Versioning. [release-please](https://github.com/googleapis/release-please) makes the versions from the Conventional Commits on `main`.
+
+1. Give each PR a Conventional Commits title, for example `feat: add the archive page` or `fix: correct the nav link`. The `PR title` workflow fails on any other title. A squash merge uses the PR title as the commit message on `main`.
+2. After each push to `main`, `.github/workflows/release-please.yml` opens or updates one release PR. That PR sets the next version in `package.json` and `.release-please-manifest.json`, and adds the changes to `CHANGELOG.md`.
+3. Review and merge the release PR like any other PR.
+4. After that merge, release-please makes the git tag (for example `v0.2.0`) and the GitHub release.
+
+A `feat` commit raises the minor version. A `fix` commit raises the patch version. A breaking change (`feat!:` or a `BREAKING CHANGE:` footer) raises the major version.
+
+The release workflow does not deploy. `deploy.yml` deploys each push to `main`, so the merge of a release PR also deploys the site, as any merge does.
+
+The versions start from `0.1.0`, the version in `package.json` when release-please was added. The config is in `release-please-config.json`.
+
 ## Fonts
 
 The site uses Google Fonts:
