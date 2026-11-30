@@ -26,7 +26,7 @@ jobs:
       # GitHub does not start workflows for events that GITHUB_TOKEN makes.
       # With only GITHUB_TOKEN, CI does not run on the release PR. The owner can
       # add a RELEASE_PLEASE_TOKEN secret so that CI runs on it.
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json

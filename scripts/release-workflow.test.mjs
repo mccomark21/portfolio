@@ -22,10 +22,10 @@ test("release-please runs on a push to main only", () => {
   assert.deepEqual(release.on.push.branches, ["main"]);
 });
 
-test("release-please uses major version 4 of the action with the manifest config", () => {
+test("release-please uses major version 5 of the action with the manifest config", () => {
   const steps = stepsOf(release);
   assert.equal(steps.length, 1);
-  assert.equal(steps[0].uses, "googleapis/release-please-action@v4");
+  assert.equal(steps[0].uses, "googleapis/release-please-action@v5");
   assert.equal(steps[0].with["config-file"], "release-please-config.json");
   assert.equal(steps[0].with["manifest-file"], ".release-please-manifest.json");
 });
