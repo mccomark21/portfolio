@@ -191,12 +191,24 @@ export type SkillsManifest = z.infer<typeof SkillsManifestSchema>;
 
 // ---------------------------------------------------------------------------
 // Enriched skills — returned by getEnrichedSkills(), not read directly from disk.
-// `projects` is computed by cross-referencing techStack across posts and projects;
-// it is NOT the raw value from skills.json.
+// enrichSkills() in skills.ts computes `refs` from the raw `projects` slugs in
+// skills.json and from the techStack of each post and project.
 // ---------------------------------------------------------------------------
+
+/**
+ * One "Used in" reference. `href` is set only when the target page exists:
+ * a visible project (`/projects/{slug}/`) or a published post
+ * (`/writing/{slug}/`). A raw slug from skills.json that resolves to neither
+ * has kind "unknown" and a null href, and renders as plain text.
+ */
+export type EnrichedSkillRef =
+  | { kind: "project"; slug: string; href: string }
+  | { kind: "post"; slug: string; href: string }
+  | { kind: "unknown"; slug: string; href: null };
+
 export interface EnrichedSkillItem {
   name: string;
-  projects: string[];
+  refs: EnrichedSkillRef[];
 }
 
 export interface EnrichedSkillCategory {

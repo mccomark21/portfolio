@@ -1,4 +1,4 @@
-import { getEnrichedSkills } from "@/lib/content/skills";
+import { getEnrichedSkills } from "@/lib/content/loaders";
 import Link from "next/link";
 
 export default function SkillsPage() {
@@ -17,18 +17,24 @@ export default function SkillsPage() {
                   <span className="inline-block bg-[var(--color-bg-teal)] text-[var(--color-nav)] px-3 py-1.5 rounded-lg text-sm font-medium cursor-default border border-[var(--color-card-border)]">
                     {skill.name}
                   </span>
-                  {skill.projects.length > 0 && (
+                  {skill.refs.length > 0 && (
                     <div className="absolute bottom-full mb-2 left-0 hidden group-hover:flex flex-col gap-1 bg-[var(--color-bg-accent)] border border-[var(--color-card-border)] rounded-lg p-2 z-10 min-w-max shadow-xl">
                       <span className="text-xs text-[var(--color-text-dark)]/70 mb-1">Used in:</span>
-                      {skill.projects.map((proj) => (
-                        <Link
-                          key={proj}
-                          href={`/writing/${proj}`}
-                          className="text-xs text-[var(--color-nav)] hover:underline"
-                        >
-                          {proj}
-                        </Link>
-                      ))}
+                      {skill.refs.map((ref) =>
+                        ref.href === null ? (
+                          <span key={ref.slug} className="text-xs text-[var(--color-text-dark)]">
+                            {ref.slug}
+                          </span>
+                        ) : (
+                          <Link
+                            key={ref.slug}
+                            href={ref.href}
+                            className="text-xs text-[var(--color-nav)] hover:underline"
+                          >
+                            {ref.slug}
+                          </Link>
+                        ),
+                      )}
                     </div>
                   )}
                 </div>

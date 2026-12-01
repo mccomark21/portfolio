@@ -14,8 +14,10 @@ import {
   type StaticPageFrontmatter,
   type SkillsManifest,
   type WatchedRepo,
+  type EnrichedSkillsManifest,
 } from "./schemas";
 import { isVisible } from "./visibility";
+import { enrichSkills } from "./skills";
 import { assertUniqueRanks, selectFeatured } from "./featured";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
@@ -112,6 +114,15 @@ export function getFeaturedProjects(): ProjectMeta[] {
   const all = readAllProjects();
   assertUniqueRanks(all);
   return selectFeatured(all.filter((p) => isVisible(p.frontmatter)));
+}
+
+/**
+ * The skills manifest with the "Used in" references for each skill.
+ * It passes every post and every project on disk, because enrichSkills()
+ * applies the published and visibility rules itself.
+ */
+export function getEnrichedSkills(): EnrichedSkillsManifest {
+  return enrichSkills(getSkillsManifest(), getAllPosts(true), readAllProjects(), process.env);
 }
 
 export function getProjectBySlug(slug: string): Project | null {
