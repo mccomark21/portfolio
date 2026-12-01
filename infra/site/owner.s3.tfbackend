@@ -1,0 +1,8 @@
+# Partial backend configuration for the owner's local runs. Pass it to init:
+#   terraform init -reconfigure -backend-config=owner.s3.tfbackend
+# The backend then reads and locks the state as portfolio-terraform. CI does
+# not use this file.
+assume_role = {
+  role_arn     = "arn:aws:iam::692112934115:role/portfolio-terraform"
+  session_name = "portfolio-site-state"
+}

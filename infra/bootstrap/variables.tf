@@ -38,3 +38,14 @@ variable "distribution_arn" {
     error_message = "distribution_arn must name one distribution, as arn:aws:cloudfront::<account>:distribution/<ID>. This validation rejects a wildcard."
   }
 }
+
+variable "terraform_apply_environment" {
+  description = "The GitHub environment of the apply job in terraform.yml. The portfolio-terraform-apply trust policy accepts a token from this environment only. Restrict the environment to the main branch in the repository settings."
+  type        = string
+  default     = "terraform-apply"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]+$", var.terraform_apply_environment))
+    error_message = "terraform_apply_environment must be one environment name with no wildcard."
+  }
+}

@@ -27,3 +27,9 @@ variable "budget_alert_email" {
   type        = string
   sensitive   = true
 }
+
+variable "assume_terraform_role" {
+  description = "When true, the provider assumes portfolio-terraform, as the owner's local run needs. terraform.yml sets it to false, so the provider uses the OIDC role of the job directly."
+  type        = bool
+  default     = true
+}

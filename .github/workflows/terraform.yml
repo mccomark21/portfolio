@@ -1,0 +1,180 @@
+name: Terraform (infra/site)
+
+# A pull request that changes infra/site gets a plan as one PR comment. A push
+# to main that changes infra/site applies it. infra/bootstrap has no workflow,
+# because it creates the CI roles. See infra/site/README.md.
+on:
+  pull_request:
+    paths:
+      - "infra/site/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/site/**"
+      - ".github/workflows/terraform.yml"
+
+# Each job asks for the permissions it needs. No AWS key is stored here: each
+# job trades a GitHub OIDC token for short-lived credentials.
+permissions: {}
+
+env:
+  TERRAFORM_VERSION: "1.16.5"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # The provider uses the OIDC role of the job. It does not assume
+  # portfolio-terraform, which only the owner can assume.
+  TF_VAR_assume_terraform_role: "false"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: infra/site
+
+# The role ARNs come from infra/bootstrap. They are not secrets.
+# scripts/terraform-workflow.test.mjs checks each value.
+jobs:
+  # A pull request from a fork gets no OIDC token and no secrets. This job
+  # explains the skipped plan instead of an AWS error.
+  plan-skipped-for-fork:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Explain the skipped plan
+        working-directory: .
+        run: echo "::notice title=Terraform plan skipped::A pull request from a fork gets no AWS credentials. The owner runs the plan from a branch in this repository."
+
+  # The plan job assumes portfolio-terraform-plan. That role can read the
+  # state and the site resources, and can write only the state lock file. So
+  # this job cannot apply. It has no GitHub environment, because the plan role
+  # trust policy accepts only the sub repo:<owner>/<repo>:pull_request.
+  plan:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: terraform-site-plan-${{ github.event.pull_request.number }}
+      # A cancelled plan can leave the state lock file behind.
+      cancel-in-progress: false
+    env:
+      TF_VAR_budget_alert_email: ${{ secrets.TF_VAR_BUDGET_ALERT_EMAIL }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Assume the plan role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::692112934115:role/portfolio-terraform-plan
+          role-session-name: portfolio-terraform-plan-${{ github.run_id }}
+          aws-region: us-east-1
+
+      - name: Check the format
+        run: terraform fmt -check -recursive
+
+      - name: Initialise
+        run: terraform init
+
+      - name: Validate
+        run: terraform validate -no-color
+
+      - name: Test
+        run: terraform test -no-color
+
+      # budget_alert_email is sensitive, so the plan shows "(sensitive value)"
+      # in its place.
+      - name: Plan
+        id: plan
+        run: |
+          set -o pipefail
+          terraform plan -no-color -lock-timeout=5m 2>&1 | tee "$RUNNER_TEMP/plan.txt"
+
+      - name: Post the plan on the pull request
+        if: always() && (steps.plan.outcome == 'success' || steps.plan.outcome == 'failure')
+        uses: actions/github-script@v7
+        env:
+          PLAN_FILE: ${{ runner.temp }}/plan.txt
+          PLAN_OUTCOME: ${{ steps.plan.outcome }}
+        with:
+          script: |
+            const fs = require("node:fs");
+            const marker = "<!-- terraform-plan:infra/site -->";
+            const limit = 60000;
+            let plan = fs.readFileSync(process.env.PLAN_FILE, "utf8");
+            if (plan.length > limit) {
+              plan = plan.slice(-limit);
+              plan = "(The start of the plan is cut. The job log has the full plan.)\n" + plan;
+            }
+            const sha = context.payload.pull_request.head.sha;
+            const body = [
+              marker,
+              `### Terraform plan for \`infra/site\`: ${process.env.PLAN_OUTCOME}`,
+              "",
+              `Commit ${sha}. [Job log](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}).`,
+              "",
+              "```text",
+              plan.trimEnd(),
+              "```",
+            ].join("\n");
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number,
+            });
+            const existing = comments.find(
+              (c) => c.user?.type === "Bot" && c.body?.startsWith(marker),
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+            }
+
+  # The apply job runs on a push to main only. It assumes
+  # portfolio-terraform-apply, whose trust policy accepts only the sub
+  # repo:<owner>/<repo>:environment:terraform-apply. The owner restricts that
+  # environment to main and can add a required reviewer to it.
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: terraform-apply
+    permissions:
+      id-token: write
+      contents: read
+    # Two applies never run at the same time, and a new push never cancels an
+    # apply in progress.
+    concurrency:
+      group: terraform-site-apply
+      cancel-in-progress: false
+    env:
+      TF_VAR_budget_alert_email: ${{ secrets.TF_VAR_BUDGET_ALERT_EMAIL }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Assume the apply role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::692112934115:role/portfolio-terraform-apply
+          role-session-name: portfolio-terraform-apply-${{ github.run_id }}
+          aws-region: us-east-1
+
+      - name: Initialise
+        run: terraform init
+
+      - name: Apply
+        run: terraform apply -auto-approve -no-color -lock-timeout=10m

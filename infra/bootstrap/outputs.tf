@@ -17,3 +17,13 @@ output "site_bucket_name" {
   description = "Bucket name the site stack (#12) must create. The deploy role is scoped to it."
   value       = var.site_bucket_name
 }
+
+output "terraform_plan_role_arn" {
+  description = "Role for the plan job in terraform.yml to assume through OIDC on a pull request (#42)."
+  value       = aws_iam_role.terraform_plan.arn
+}
+
+output "terraform_apply_role_arn" {
+  description = "Role for the apply job in terraform.yml to assume through OIDC from the terraform-apply environment (#42)."
+  value       = aws_iam_role.terraform_apply.arn
+}

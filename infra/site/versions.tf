@@ -10,9 +10,11 @@ terraform {
   }
 }
 
-# Every call runs as portfolio-terraform, assumed from the AdminAccess role
-# behind AWS_PROFILE=portfolio. The bootstrap stack (infra/bootstrap) creates
-# the role and limits it to what this stack needs.
+# For the owner, every call runs as portfolio-terraform, assumed from the
+# AdminAccess role behind AWS_PROFILE=portfolio. In terraform.yml, the job
+# sets TF_VAR_assume_terraform_role=false and the provider uses the OIDC
+# credentials of portfolio-terraform-plan or portfolio-terraform-apply. The
+# bootstrap stack (infra/bootstrap) creates all three roles.
 provider "aws" {
   # CloudFront reads certificates only from us-east-1.
   region = "us-east-1"
@@ -20,9 +22,13 @@ provider "aws" {
   # Stop before any change if the credentials point at a different account.
   allowed_account_ids = [var.account_id]
 
-  assume_role {
-    role_arn     = "arn:aws:iam::${var.account_id}:role/portfolio-terraform"
-    session_name = "portfolio-site"
+  dynamic "assume_role" {
+    for_each = var.assume_terraform_role ? [1] : []
+
+    content {
+      role_arn     = "arn:aws:iam::${var.account_id}:role/portfolio-terraform"
+      session_name = "portfolio-site"
+    }
   }
 
   default_tags {
