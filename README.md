@@ -71,6 +71,7 @@ The schemas cannot express these rules:
 - An AI-generated post sets `needsReview: true`. A post that a human wrote sets `needsReview: false`.
 - `featured` on a project is a rank from 1 to 5, and each rank is unique. `validate:content` rejects a duplicate rank.
 - `links.writeup` on a project is the slug of a post in `content/posts`, not a URL. `validate:content` checks that the post exists.
+- A project page holds everything about one project. Write about a project in the body of its project file, not in a post. `validate:content` rejects a post whose `repoUrl` is the `repo` of a project.
 - Each static page has its own route file under `src/app/`. For example, `about.mdx` → `/about`.
 
 ## npm Scripts
