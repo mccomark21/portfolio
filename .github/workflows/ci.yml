@@ -45,3 +45,38 @@ jobs:
       # fixture content on the live site fails at this step.
       - name: Check for placeholder content
         run: npm run check:placeholders
+
+  # The Terraform tests use a mock AWS provider. They need no AWS credentials
+  # and make no AWS call. terraform.yml plans and applies infra/site.
+  terraform-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [infra/bootstrap, infra/site]
+    defaults:
+      run:
+        working-directory: ${{ matrix.root }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Keep this version the same as TERRAFORM_VERSION in terraform.yml.
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.5"
+          terraform_wrapper: false
+
+      - name: Check the format
+        run: terraform fmt -check -recursive
+
+      - name: Initialise without a backend
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        run: terraform validate -no-color
+
+      - name: Test
+        run: terraform test -no-color

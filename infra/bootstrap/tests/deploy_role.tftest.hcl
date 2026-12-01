@@ -47,6 +47,12 @@ run "deploy_trust_pins_repository_and_branch" {
 run "deploy_permissions_before_the_distribution_exists" {
   command = apply
 
+  # terraform.tfvars sets the live distribution ARN. Clear it here, so this
+  # run checks the policy before the distribution exists.
+  variables {
+    distribution_arn = null
+  }
+
   # Until #12 creates the distribution, the role can sync the site bucket and
   # nothing else.
   assert {

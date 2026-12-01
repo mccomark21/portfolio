@@ -8,17 +8,30 @@ This stack creates the AWS resources that every other stack in `infra/` needs:
 | GitHub OIDC provider | Lets GitHub Actions assume a role with no stored AWS key. |
 | `portfolio-terraform` | Role for a human to plan and apply the site stack (#12). |
 | `portfolio-deploy` | Role for `deploy.yml` (#13). It can sync the site bucket and invalidate one distribution. |
+| `portfolio-terraform-plan` | Role for the plan job in `terraform.yml` (#42). Read only, except the site state lock file. |
+| `portfolio-terraform-apply` | Role for the apply job in `terraform.yml` (#42). It can change only the resources of `infra/site`. No IAM action. |
 
-**A human applies this stack once, under `AWS_PROFILE=portfolio`.** No workflow runs it. Every later stack runs as `portfolio-terraform`.
+**A human applies this stack under `AWS_PROFILE=portfolio`.** No workflow runs it, because it creates the CI roles. The site stack runs as `portfolio-terraform` for the owner, and as a CI role in `terraform.yml`.
 
-## The two roles
+## The roles
 
 | Role | Assumed by | Can do |
 | --- | --- | --- |
 | `portfolio-terraform` | The Identity Center `AdminAccess` role | S3, CloudFront, ACM, Route 53, Budgets and CloudWatch Logs. IAM writes only on `portfolio-site-*` roles and policies. It cannot weaken or delete the state bucket, or delete old state versions. |
 | `portfolio-deploy` | GitHub Actions on `mccomark21/portfolio`, branch `main` only | `s3:ListBucket`, `s3:PutObject` and `s3:DeleteObject` on the site bucket. `cloudfront:CreateInvalidation` on one distribution. |
+| `portfolio-terraform-plan` | GitHub Actions on `mccomark21/portfolio`, pull request events only | Read `site/terraform.tfstate`. Write, read and delete `site/terraform.tfstate.tflock`. Read the site and logs buckets, CloudFront, ACM, Route 53, Budgets, and the CloudWatch Logs deliveries. No IAM action. No other write. |
+| `portfolio-terraform-apply` | GitHub Actions on `mccomark21/portfolio`, environment `terraform-apply` only | `s3:*` on the site and logs buckets and their objects. Read and write `site/terraform.tfstate` and its lock file. `route53:*` on the site hosted zone. `budgets:*` on the account budgets. `cloudfront:*` and `acm:*`. The CloudWatch Logs delivery and tag actions. No IAM action. The same deny statements as `portfolio-terraform` on the state bucket. |
 
 The `portfolio-deploy` trust policy pins `sub` to `repo:mccomark21/portfolio:ref:refs/heads/main` and `aud` to `sts.amazonaws.com`. It has no wildcard. A wildcard in `sub` lets any GitHub repository assume the role.
+
+The CI roles pin `aud` to `sts.amazonaws.com` and `sub` to one exact value each, with no wildcard:
+
+| Role | `sub` |
+| --- | --- |
+| `portfolio-terraform-plan` | `repo:mccomark21/portfolio:pull_request` |
+| `portfolio-terraform-apply` | `repo:mccomark21/portfolio:environment:terraform-apply` |
+
+The `sub` of a job with a GitHub environment names the environment, not the branch. So the `terraform-apply` environment must allow deployments from `main` only. Set that rule in the repository settings. A required reviewer on the environment is optional. The variable `terraform_apply_environment` sets the environment name.
 
 ## First apply
 
@@ -82,19 +95,28 @@ These roles work only if the later stacks follow these rules.
 | Encrypt the site bucket with SSE-S3, not KMS. | #12 | The deploy role has no KMS permission. |
 | Name every IAM role and policy `portfolio-site-*`. | #12 | `portfolio-terraform` can write IAM resources with that prefix only. |
 | Do not give the deploy job a GitHub `environment:`. | #13 | An environment changes the token `sub` to `repo:...:environment:<name>`, and the trust policy then rejects it. |
+| Do not give the plan job in `terraform.yml` a GitHub `environment:`. Keep the apply job in the `terraform-apply` environment. | #42 | Each CI role trust policy accepts one `sub` only. |
 | Keep the Identity Center permission set named exactly `AdminAccess`. | all | The `portfolio-terraform` trust policy matches the role name `AWSReservedSSO_AdminAccess_*`. |
 
 ## Use portfolio-terraform
 
-The site stack (`infra/site`) assumes `portfolio-terraform` itself, in its provider and its backend. Run it with `AWS_PROFILE=portfolio`. Do not make a separate `portfolio-terraform` CLI profile. If you run as `portfolio-terraform`, the stack tries to assume that role again, and the trust policy rejects the request.
+For the owner's local run, the site stack (`infra/site`) assumes `portfolio-terraform` itself. The provider assumes it when `assume_terraform_role` is true, which is the default. The backend assumes it from `infra/site/owner.s3.tfbackend`. Run it with `AWS_PROFILE=portfolio`, and initialise with this command:
+
+```sh
+terraform init -reconfigure -backend-config=owner.s3.tfbackend
+```
+
+Do not make a separate `portfolio-terraform` CLI profile. If you run as `portfolio-terraform`, the stack tries to assume that role again, and the trust policy rejects the request.
 
 AWS limits a role assumed from an SSO session to a one-hour session. When it expires, run the command again.
 
 ## Tests
 
-`terraform test` checks the deploy trust policy, the deploy permissions and the state bucket settings. The tests use a mock AWS provider, so they make no AWS call and need no credentials.
+`terraform test` checks the deploy trust policy, the deploy permissions, the state bucket settings, and the trust policies and permissions of the two CI roles. The tests use a mock AWS provider, so they make no AWS call and need no credentials.
 
 ```sh
 terraform init -backend=false
 terraform test
 ```
+
+The `terraform-tests` job in `.github/workflows/ci.yml` runs these tests on every pull request and every push to `main`.

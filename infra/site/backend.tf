@@ -1,3 +1,7 @@
+# A backend block cannot read variables. So the role that the backend assumes
+# is not here. The owner passes it with
+# `terraform init -backend-config=owner.s3.tfbackend`. terraform.yml passes
+# nothing, and the backend uses the OIDC credentials of the job.
 terraform {
   backend "s3" {
     bucket       = "portfolio-tfstate-692112934115"
@@ -5,10 +9,5 @@ terraform {
     region       = "us-east-1"
     use_lockfile = true
     encrypt      = true
-
-    assume_role = {
-      role_arn     = "arn:aws:iam::692112934115:role/portfolio-terraform"
-      session_name = "portfolio-site-state"
-    }
   }
 }
