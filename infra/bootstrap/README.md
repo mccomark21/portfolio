@@ -19,8 +19,8 @@ This stack creates the AWS resources that every other stack in `infra/` needs:
 | --- | --- | --- |
 | `portfolio-terraform` | The Identity Center `AdminAccess` role | S3, CloudFront, ACM, Route 53, Budgets and CloudWatch Logs. IAM writes only on `portfolio-site-*` roles and policies. It cannot weaken or delete the state bucket, or delete old state versions. |
 | `portfolio-deploy` | GitHub Actions on `mccomark21/portfolio`, branch `main` only | `s3:ListBucket`, `s3:PutObject` and `s3:DeleteObject` on the site bucket. `cloudfront:CreateInvalidation` on one distribution. |
-| `portfolio-terraform-plan` | GitHub Actions on `mccomark21/portfolio`, pull request events only | Read `site/terraform.tfstate`. Write, read and delete `site/terraform.tfstate.tflock`. Read the site and logs buckets, CloudFront, ACM, Route 53, Budgets and CloudWatch Logs. No IAM action. No other write. |
-| `portfolio-terraform-apply` | GitHub Actions on `mccomark21/portfolio`, environment `terraform-apply` only | `s3:*` on the site and logs buckets and their objects. Read and write `site/terraform.tfstate` and its lock file. `route53:*` on the site hosted zone. `budgets:*` on the account budgets. `cloudfront:*`, `acm:*` and `logs:*`. No IAM action. The same deny statements as `portfolio-terraform` on the state bucket. |
+| `portfolio-terraform-plan` | GitHub Actions on `mccomark21/portfolio`, pull request events only | Read `site/terraform.tfstate`. Write, read and delete `site/terraform.tfstate.tflock`. Read the site and logs buckets, CloudFront, ACM, Route 53, Budgets, and the CloudWatch Logs deliveries. No IAM action. No other write. |
+| `portfolio-terraform-apply` | GitHub Actions on `mccomark21/portfolio`, environment `terraform-apply` only | `s3:*` on the site and logs buckets and their objects. Read and write `site/terraform.tfstate` and its lock file. `route53:*` on the site hosted zone. `budgets:*` on the account budgets. `cloudfront:*` and `acm:*`. The CloudWatch Logs delivery and tag actions. No IAM action. The same deny statements as `portfolio-terraform` on the state bucket. |
 
 The `portfolio-deploy` trust policy pins `sub` to `repo:mccomark21/portfolio:ref:refs/heads/main` and `aud` to `sts.amazonaws.com`. It has no wildcard. A wildcard in `sub` lets any GitHub repository assume the role.
 
@@ -118,3 +118,5 @@ AWS limits a role assumed from an SSO session to a one-hour session. When it exp
 terraform init -backend=false
 terraform test
 ```
+
+The `terraform-tests` job in `.github/workflows/ci.yml` runs these tests on every pull request and every push to `main`.

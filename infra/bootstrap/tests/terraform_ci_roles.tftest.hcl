@@ -150,6 +150,28 @@ run "apply_permissions_reach_only_the_site_stack" {
     error_message = "Only ReadRoute53 and ManageSiteServices may have the resource \"*\"."
   }
 
+  # A new action on the resource "*" must fail a test.
+  assert {
+    condition = one([
+      for s in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement : s.Action if s.Sid == "ReadRoute53"
+    ]) == ["route53:Get*", "route53:List*"]
+    error_message = "ReadRoute53 must allow exactly route53:Get* and route53:List*."
+  }
+
+  assert {
+    condition = one([
+      for s in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement : s.Action if s.Sid == "ManageSiteServices"
+      ]) == [
+      "cloudfront:*",
+      "acm:*",
+      "logs:*Delivery*",
+      "logs:TagResource",
+      "logs:UntagResource",
+      "logs:ListTagsForResource",
+    ]
+    error_message = "ManageSiteServices must allow exactly the CloudFront, ACM and log delivery actions in terraform_ci_roles.tf."
+  }
+
   assert {
     condition     = aws_iam_role_policy.terraform_apply.role == "portfolio-terraform-apply"
     error_message = "The apply policy must attach to portfolio-terraform-apply."
@@ -207,5 +229,35 @@ run "plan_permissions_write_only_the_state_lock_file" {
       for s in jsondecode(aws_iam_role_policy.terraform_plan.policy).Statement : s.Resource if s.Sid == "ReadSiteState"
     ]) == "arn:aws:s3:::portfolio-tfstate-692112934115/site/terraform.tfstate"
     error_message = "The plan role may read the site state only, not the bootstrap state."
+  }
+
+  # ReadSiteServices is the only plan statement with the resource "*". A new
+  # action on "*" must fail a test.
+  assert {
+    condition = toset([
+      for s in jsondecode(aws_iam_role_policy.terraform_plan.policy).Statement : s.Sid
+      if contains(flatten([s.Resource]), "*")
+    ]) == toset(["ReadSiteServices"])
+    error_message = "Only ReadSiteServices may have the resource \"*\" in the plan policy."
+  }
+
+  assert {
+    condition = one([
+      for s in jsondecode(aws_iam_role_policy.terraform_plan.policy).Statement : s.Action if s.Sid == "ReadSiteServices"
+      ]) == [
+      "cloudfront:Get*",
+      "cloudfront:List*",
+      "cloudfront:DescribeFunction",
+      "acm:Describe*",
+      "acm:List*",
+      "route53:Get*",
+      "route53:List*",
+      "budgets:ViewBudget",
+      "budgets:ListTagsForResource",
+      "logs:GetDelivery*",
+      "logs:DescribeDeliver*",
+      "logs:ListTagsForResource",
+    ]
+    error_message = "ReadSiteServices must allow exactly the read actions in terraform_ci_roles.tf."
   }
 }

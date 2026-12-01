@@ -102,6 +102,6 @@ terraform init -backend=false
 terraform test
 ```
 
-The Terraform tests check the site bucket access and the distribution settings against a mock AWS provider. They make no AWS call. The budget import cannot run against a mock, so the tests override that resource. The live plan checks the budget instead.
+The `terraform-tests` job in `.github/workflows/ci.yml` runs these tests on every pull request, with no AWS call. The Terraform tests check the site bucket access and the distribution settings against a mock AWS provider. They make no AWS call. The budget import cannot run against a mock, so the tests override that resource. The live plan checks the budget instead.
 
 `npm test` at the repository root runs `functions/viewer-request.test.mjs`. That file runs the function in a Node VM, in the same form CloudFront loads it.

@@ -96,6 +96,9 @@ locals {
       },
       {
         # The refresh of aws_cloudfront_function calls DescribeFunction.
+        # The logs actions read the CloudFront standard logging (v2) delivery
+        # source, destination and delivery, and their tags.
+        # tests/terraform_ci_roles.tftest.hcl pins this exact list.
         Sid    = "ReadSiteServices"
         Effect = "Allow"
         Action = [
@@ -108,9 +111,9 @@ locals {
           "route53:List*",
           "budgets:ViewBudget",
           "budgets:ListTagsForResource",
-          "logs:Describe*",
-          "logs:Get*",
-          "logs:List*",
+          "logs:GetDelivery*",
+          "logs:DescribeDeliver*",
+          "logs:ListTagsForResource",
         ]
         Resource = "*"
       },
@@ -189,10 +192,19 @@ locals {
           #   at create time.
           # - CloudWatch Logs: the delivery source, destination and delivery
           #   for CloudFront standard logging (v2) get their ARNs at create
-          #   time, and DescribeDelivery* list actions support no resource ARN.
-          Sid      = "ManageSiteServices"
-          Effect   = "Allow"
-          Action   = ["cloudfront:*", "acm:*", "logs:*"]
+          #   time, and the DescribeDeliver* list actions support no resource
+          #   ARN. The logs actions are limited to deliveries and tags.
+          # tests/terraform_ci_roles.tftest.hcl pins this exact list.
+          Sid    = "ManageSiteServices"
+          Effect = "Allow"
+          Action = [
+            "cloudfront:*",
+            "acm:*",
+            "logs:*Delivery*",
+            "logs:TagResource",
+            "logs:UntagResource",
+            "logs:ListTagsForResource",
+          ]
           Resource = "*"
         },
       ],
