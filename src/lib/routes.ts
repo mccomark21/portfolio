@@ -16,6 +16,18 @@ export const NAV_ROUTES: NavRoute[] = [
   { href: "/about", label: "About" },
 ];
 
+const WRITING_HREF = "/writing";
+
+/**
+ * The nav routes to render. Writing shows only when at least one post is
+ * published, so the nav does not lead to an empty page. The /writing route
+ * still builds and shows its empty state.
+ */
+export function navRoutes(publishedPostCount: number): NavRoute[] {
+  if (publishedPostCount > 0) return NAV_ROUTES;
+  return NAV_ROUTES.filter((route) => route.href !== WRITING_HREF);
+}
+
 /**
  * Contact links. The site publishes no email address and has no contact form.
  * The footer and /about render these links.

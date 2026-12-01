@@ -7,10 +7,18 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
+/**
+ * A static export rejects a dynamic route whose generateStaticParams returns
+ * no params. With no published post, the route returns one sentinel slug. No
+ * post has that slug, so the page calls notFound() for it.
+ */
+const NO_POSTS_SLUG = "_no-posts";
+
 export async function generateStaticParams() {
-  return getAllPosts(true)
+  const params = getAllPosts(true)
     .filter((p) => p.frontmatter.published)
     .map((p) => ({ slug: p.slug }));
+  return params.length > 0 ? params : [{ slug: NO_POSTS_SLUG }];
 }
 
 export default async function WritingPostPage({ params }: Props) {
