@@ -37,6 +37,22 @@ export const SOCIAL_LINKS: NavRoute[] = [
   { href: "https://github.com/mccomark21", label: "GitHub" },
 ];
 
+/**
+ * The origin of the live site, with no trailing slash. The default of
+ * `domain_name` in infra/site/variables.tf is the same domain.
+ * layout.tsx sets `metadataBase` from it, so each relative URL in a meta tag
+ * resolves to an absolute URL on this origin.
+ */
+export const SITE_URL = "https://markmccomiskey.com";
+
+/**
+ * The path of a page, in the form the static export writes.
+ * next.config.ts sets `trailingSlash: true`, so every page path ends with "/".
+ */
+export function pagePath(...segments: string[]): string {
+  return `/${segments.join("/")}/`;
+}
+
 export const SITE_METADATA = {
   title: "Portfolio",
   description: "Personal portfolio — projects, writing, and more.",

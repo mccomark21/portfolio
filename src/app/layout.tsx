@@ -3,7 +3,7 @@ import { DM_Sans, Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import NavLinks from "@/components/NavLinks";
 import { getAllPosts } from "@/lib/content/loaders";
-import { navRoutes, SITE_METADATA, SOCIAL_LINKS } from "@/lib/routes";
+import { navRoutes, SITE_METADATA, SITE_URL, SOCIAL_LINKS } from "@/lib/routes";
 import "./globals.css";
 
 const bodyFont = DM_Sans({
@@ -16,7 +16,10 @@ const headingFont = Playfair_Display({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = SITE_METADATA;
+export const metadata: Metadata = {
+  ...SITE_METADATA,
+  metadataBase: new URL(SITE_URL),
+};
 
 export default function RootLayout({
   children,
