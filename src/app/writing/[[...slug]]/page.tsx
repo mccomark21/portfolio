@@ -5,6 +5,8 @@ import ArticleLayout from "@/components/ArticleLayout";
 import { mdxComponents } from "@/components/mdx/MdxComponents";
 import PillList from "@/components/PillList";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { detailMetadata } from "@/lib/metadata";
 
 /**
  * One route for the Writing index and each post.
@@ -23,6 +25,19 @@ export const dynamicParams = false;
 export async function generateStaticParams() {
   const posts = getAllPosts(true).filter((p) => p.frontmatter.published);
   return [{ slug: [] }, ...posts.map((p) => ({ slug: [p.slug] }))];
+}
+
+/**
+ * A post page gets its own metadata. The index keeps the site metadata from
+ * the root layout, because list-page metadata is out of scope for #38.
+ */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  if (slug?.length !== 1) return {};
+  const post = getPostBySlug(slug[0]);
+  if (!post || !post.frontmatter.published) return {};
+  const { title, summary } = post.frontmatter;
+  return detailMetadata({ segments: ["writing", slug[0]], title, summary });
 }
 
 export default async function WritingPage({ params }: Props) {

@@ -7,6 +7,8 @@ import PillList from "@/components/PillList";
 import PlaceholderBadge from "@/components/PlaceholderBadge";
 import { getAllProjects, getProjectBySlug } from "@/lib/content/loaders";
 import type { ProjectFrontmatter } from "@/lib/content/schemas";
+import { detailMetadata } from "@/lib/metadata";
+import type { Metadata } from "next";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -24,6 +26,15 @@ function formatPeriod(period: NonNullable<ProjectFrontmatter["period"]>): string
 
 export async function generateStaticParams() {
   return getAllProjects().map((p) => ({ slug: p.slug }));
+}
+
+/** A hidden placeholder reads as absent, so it gets no metadata. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const project = getProjectBySlug(slug);
+  if (!project) return {};
+  const { title, summary } = project.frontmatter;
+  return detailMetadata({ segments: ["projects", slug], title, summary });
 }
 
 export default async function ProjectPage({ params }: Props) {
