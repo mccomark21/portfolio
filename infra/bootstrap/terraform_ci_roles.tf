@@ -50,7 +50,9 @@ locals {
   }
 
   # Read only, except for the state lock file. The plan job runs with the
-  # default lock, so it writes and deletes site/terraform.tfstate.tflock.
+  # default lock, so it writes, reads and deletes site/terraform.tfstate.tflock.
+  # The S3 backend reads the lock file to check its ID before it deletes it.
+  # infra/site has no IAM resource, so the role has no IAM action.
   terraform_plan_permissions = {
     Version = "2012-10-17"
     Statement = [
@@ -69,7 +71,7 @@ locals {
       {
         Sid      = "WriteSiteStateLock"
         Effect   = "Allow"
-        Action   = ["s3:PutObject", "s3:DeleteObject"]
+        Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
         Resource = "${local.state_bucket_arn}/${local.site_state_key}.tflock"
       },
       {
@@ -107,8 +109,6 @@ locals {
           "logs:Describe*",
           "logs:Get*",
           "logs:List*",
-          "iam:Get*",
-          "iam:List*",
         ]
         Resource = "*"
       },

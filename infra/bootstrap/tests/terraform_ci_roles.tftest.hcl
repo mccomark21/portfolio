@@ -129,10 +129,20 @@ run "plan_permissions_write_only_the_state_lock_file" {
       ]) == {
       Sid      = "WriteSiteStateLock"
       Effect   = "Allow"
-      Action   = ["s3:PutObject", "s3:DeleteObject"]
+      Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
       Resource = "arn:aws:s3:::portfolio-tfstate-692112934115/site/terraform.tfstate.tflock"
     }
-    error_message = "The plan policy may write and delete the site state lock file and nothing else."
+    error_message = "The plan policy may write, read and delete the site state lock file and nothing else."
+  }
+
+  # infra/site manages no IAM resource, so the plan needs no IAM read.
+  assert {
+    condition = !anytrue(flatten([
+      for s in jsondecode(aws_iam_role_policy.terraform_plan.policy).Statement : [
+        for a in flatten([s.Action]) : startswith(a, "iam:")
+      ]
+    ]))
+    error_message = "The plan policy must hold no IAM action."
   }
 
   assert {

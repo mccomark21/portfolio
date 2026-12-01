@@ -19,7 +19,7 @@ This stack creates the AWS resources that every other stack in `infra/` needs:
 | --- | --- | --- |
 | `portfolio-terraform` | The Identity Center `AdminAccess` role | S3, CloudFront, ACM, Route 53, Budgets and CloudWatch Logs. IAM writes only on `portfolio-site-*` roles and policies. It cannot weaken or delete the state bucket, or delete old state versions. |
 | `portfolio-deploy` | GitHub Actions on `mccomark21/portfolio`, branch `main` only | `s3:ListBucket`, `s3:PutObject` and `s3:DeleteObject` on the site bucket. `cloudfront:CreateInvalidation` on one distribution. |
-| `portfolio-terraform-plan` | GitHub Actions on `mccomark21/portfolio`, pull request events only | Read `site/terraform.tfstate`. Write and delete `site/terraform.tfstate.tflock`. Read the site and logs buckets, CloudFront, ACM, Route 53, Budgets, CloudWatch Logs and IAM. No other write. |
+| `portfolio-terraform-plan` | GitHub Actions on `mccomark21/portfolio`, pull request events only | Read `site/terraform.tfstate`. Write, read and delete `site/terraform.tfstate.tflock`. Read the site and logs buckets, CloudFront, ACM, Route 53, Budgets and CloudWatch Logs. No IAM action. No other write. |
 | `portfolio-terraform-apply` | GitHub Actions on `mccomark21/portfolio`, environment `terraform-apply` only | The same policy document as `portfolio-terraform`, with the same deny statements. |
 
 The `portfolio-deploy` trust policy pins `sub` to `repo:mccomark21/portfolio:ref:refs/heads/main` and `aud` to `sts.amazonaws.com`. It has no wildcard. A wildcard in `sub` lets any GitHub repository assume the role.
