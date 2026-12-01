@@ -36,7 +36,7 @@ A path whose last segment has a dot, such as `/favicon.ico`, is a file. The func
 | `/writing/fantasy-edge/` | `/projects/fantasy-edge/` |
 | `/writing/copilot-bootstrap/` | `/projects/copilot-bootstrap/` |
 
-The old path without the trailing slash reaches the new path in one hop. A `www` request for an old path reaches the apex new path in one hop.
+The old path without the trailing slash, or with `index.html` at the end, reaches the new path in one hop. A `www` request for an old path reaches the apex new path in one hop.
 
 The deploy workflow does not run Terraform. A change to the function goes live only after `terraform apply` in this folder. The deploy deletes the old pages from S3, so apply the function change before the deploy that removes them.
 

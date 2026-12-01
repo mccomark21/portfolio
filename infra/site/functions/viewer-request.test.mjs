@@ -154,3 +154,19 @@ test("other writing paths do not redirect", () => {
   assert.equal(handler(viewerEvent("/writing/")).uri, "/writing/index.html");
   assert.equal(handler(viewerEvent("/writing/another-post/")).uri, "/writing/another-post/index.html");
 });
+
+test("a moved page requested as its index.html file redirects to the new path", () => {
+  assert.equal(
+    handler(viewerEvent("/writing/fantasy-edge/index.html")).headers.location.value,
+    "/projects/fantasy-edge/",
+  );
+  assert.equal(
+    handler(viewerEvent("/writing/copilot-bootstrap/index.html", { host: "www.markmccomiskey.com" })).headers.location
+      .value,
+    "https://markmccomiskey.com/projects/copilot-bootstrap/",
+  );
+});
+
+test("an index.html file of a page that did not move passes through unchanged", () => {
+  assert.equal(handler(viewerEvent("/projects/index.html")).uri, "/projects/index.html");
+});
