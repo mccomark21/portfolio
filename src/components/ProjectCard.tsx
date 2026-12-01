@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PillList from "./PillList";
 import PlaceholderBadge from "./PlaceholderBadge";
 import type { ProjectFrontmatter } from "@/lib/content/schemas";
 
@@ -47,16 +48,7 @@ export default function ProjectCard({ slug, frontmatter }: Props) {
 
       {/* techStack drives the visible tags. `tags` drives the archive filter in #9. */}
       {techStack.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-5">
-          {techStack.map((t) => (
-            <span
-              key={t}
-              className="text-xs bg-[var(--color-bg-teal)] text-[var(--color-nav)] px-2 py-0.5 rounded-full border border-[var(--color-card-border)]"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
+        <PillList items={techStack} variant="filled-bordered" className="gap-1.5 mb-5" />
       )}
 
       <div className="flex flex-wrap gap-4 text-sm">
