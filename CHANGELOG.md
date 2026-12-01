@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/mccomark21/portfolio/compare/portfolio-v0.2.0...portfolio-v0.3.0) (2026-12-01)
+
+
+### Features
+
+* **content:** fold the duplicate posts into their project pages ([#40](https://github.com/mccomark21/portfolio/issues/40)) ([b1a8df0](https://github.com/mccomark21/portfolio/commit/b1a8df0b5743d392da11bf7b48b4d43ff9fa590b))
+* **seo:** add metadata and OG images to the detail pages ([#45](https://github.com/mccomark21/portfolio/issues/45)) ([631d75f](https://github.com/mccomark21/portfolio/commit/631d75f44f6855c34324af6db8ba87fd0665858b))
+
+
+### Bug Fixes
+
+* **skills:** link each skill reference by its content type ([#39](https://github.com/mccomark21/portfolio/issues/39)) ([b6f71be](https://github.com/mccomark21/portfolio/commit/b6f71bea40b96b3c18a087badde3f11913e1bb3c)), closes [#36](https://github.com/mccomark21/portfolio/issues/36)
+
 ## [0.2.0](https://github.com/mccomark21/portfolio/compare/portfolio-v0.1.0...portfolio-v0.2.0) (2026-12-01)
 
 
