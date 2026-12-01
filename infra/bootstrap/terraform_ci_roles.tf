@@ -7,7 +7,9 @@
 #   only write is the state lock file.
 # - portfolio-terraform-apply: assumed by the apply job on a push to main,
 #   through the GitHub environment named by var.terraform_apply_environment.
-#   It has the same permissions as portfolio-terraform.
+#   It can change only the resources that infra/site manages, and its own
+#   state. It has no IAM action. It keeps the deny statements of
+#   portfolio-terraform on the state bucket.
 #
 # Each trust policy pins `sub` and `aud` with StringEquals and no wildcard.
 # No workflow runs this stack, because this stack creates the CI roles.
@@ -114,6 +116,91 @@ locals {
       },
     ]
   }
+
+  site_bucket_arns = [
+    "arn:aws:s3:::${var.site_bucket_name}",
+    "arn:aws:s3:::${var.site_bucket_name}/*",
+    "arn:aws:s3:::${local.site_logs_bucket_name}",
+    "arn:aws:s3:::${local.site_logs_bucket_name}/*",
+  ]
+
+  # The apply role can change only what infra/site manages. It has no IAM
+  # action, because infra/site manages no IAM resource. With iam:* on any
+  # name, the role could create a role, attach an admin policy to it, and so
+  # get more access than it has.
+  terraform_apply_permissions = {
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Sid      = "ManageSiteBuckets"
+          Effect   = "Allow"
+          Action   = "s3:*"
+          Resource = local.site_bucket_arns
+        },
+        {
+          Sid      = "ListStateBucket"
+          Effect   = "Allow"
+          Action   = "s3:ListBucket"
+          Resource = local.state_bucket_arn
+        },
+        {
+          Sid      = "ReadWriteSiteState"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:PutObject"]
+          Resource = "${local.state_bucket_arn}/${local.site_state_key}"
+        },
+        {
+          Sid      = "UseSiteStateLock"
+          Effect   = "Allow"
+          Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+          Resource = "${local.state_bucket_arn}/${local.site_state_key}.tflock"
+        },
+        {
+          # GetChange reads the status of a record change, and its resource
+          # is a change ID that Route 53 makes for each change.
+          Sid    = "ManageSiteZoneRecords"
+          Effect = "Allow"
+          Action = "route53:*"
+          Resource = [
+            "arn:aws:route53:::hostedzone/${var.hosted_zone_id}",
+            "arn:aws:route53:::change/*",
+          ]
+        },
+        {
+          # Some Route 53 list actions, such as ListHostedZones, support no
+          # resource ARN. These actions are reads.
+          Sid      = "ReadRoute53"
+          Effect   = "Allow"
+          Action   = ["route53:Get*", "route53:List*"]
+          Resource = "*"
+        },
+        {
+          Sid      = "ManageBudgets"
+          Effect   = "Allow"
+          Action   = "budgets:*"
+          Resource = "arn:aws:budgets::${var.account_id}:budget/*"
+        },
+        {
+          # These services need "*":
+          # - CloudFront and ACM: the create actions (CreateDistribution,
+          #   CreateOriginAccessControl, CreateFunction, RequestCertificate)
+          #   support no resource ARN, and AWS makes the ID of each resource
+          #   at create time.
+          # - CloudWatch Logs: the delivery source, destination and delivery
+          #   for CloudFront standard logging (v2) get their ARNs at create
+          #   time, and DescribeDelivery* list actions support no resource ARN.
+          Sid      = "ManageSiteServices"
+          Effect   = "Allow"
+          Action   = ["cloudfront:*", "acm:*", "logs:*"]
+          Resource = "*"
+        },
+      ],
+      # The same deny statements as portfolio-terraform, on the state bucket
+      # and its old versions.
+      [for s in local.terraform_permissions.Statement : s if s.Effect == "Deny"],
+    )
+  }
 }
 
 resource "aws_iam_role" "terraform_plan" {
@@ -134,10 +221,8 @@ resource "aws_iam_role" "terraform_apply" {
   assume_role_policy = jsonencode(local.terraform_apply_trust_policy)
 }
 
-# The same policy document as portfolio-terraform, with the same deny
-# statements on the state bucket.
 resource "aws_iam_role_policy" "terraform_apply" {
   name   = "portfolio-terraform-apply-site-stack"
   role   = aws_iam_role.terraform_apply.name
-  policy = jsonencode(local.terraform_permissions)
+  policy = jsonencode(local.terraform_apply_permissions)
 }

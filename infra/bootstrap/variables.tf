@@ -28,6 +28,12 @@ variable "site_bucket_name" {
   default     = "portfolio-site-692112934115"
 }
 
+variable "hosted_zone_id" {
+  description = "The Route 53 hosted zone of the site domain. The apply role can change records in this zone only. It must match hosted_zone_id in infra/site."
+  type        = string
+  default     = "Z10409132A5F5TMYYU7NL"
+}
+
 variable "distribution_arn" {
   description = "The ARN of the one CloudFront distribution that the deploy role can invalidate. Keep it null until the site stack (#12) exists. Then set it. Then apply this stack again."
   type        = string

@@ -9,7 +9,7 @@ This stack creates the AWS resources that every other stack in `infra/` needs:
 | `portfolio-terraform` | Role for a human to plan and apply the site stack (#12). |
 | `portfolio-deploy` | Role for `deploy.yml` (#13). It can sync the site bucket and invalidate one distribution. |
 | `portfolio-terraform-plan` | Role for the plan job in `terraform.yml` (#42). Read only, except the site state lock file. |
-| `portfolio-terraform-apply` | Role for the apply job in `terraform.yml` (#42). The same permissions as `portfolio-terraform`. |
+| `portfolio-terraform-apply` | Role for the apply job in `terraform.yml` (#42). It can change only the resources of `infra/site`. No IAM action. |
 
 **A human applies this stack under `AWS_PROFILE=portfolio`.** No workflow runs it, because it creates the CI roles. The site stack runs as `portfolio-terraform` for the owner, and as a CI role in `terraform.yml`.
 
@@ -20,7 +20,7 @@ This stack creates the AWS resources that every other stack in `infra/` needs:
 | `portfolio-terraform` | The Identity Center `AdminAccess` role | S3, CloudFront, ACM, Route 53, Budgets and CloudWatch Logs. IAM writes only on `portfolio-site-*` roles and policies. It cannot weaken or delete the state bucket, or delete old state versions. |
 | `portfolio-deploy` | GitHub Actions on `mccomark21/portfolio`, branch `main` only | `s3:ListBucket`, `s3:PutObject` and `s3:DeleteObject` on the site bucket. `cloudfront:CreateInvalidation` on one distribution. |
 | `portfolio-terraform-plan` | GitHub Actions on `mccomark21/portfolio`, pull request events only | Read `site/terraform.tfstate`. Write, read and delete `site/terraform.tfstate.tflock`. Read the site and logs buckets, CloudFront, ACM, Route 53, Budgets and CloudWatch Logs. No IAM action. No other write. |
-| `portfolio-terraform-apply` | GitHub Actions on `mccomark21/portfolio`, environment `terraform-apply` only | The same policy document as `portfolio-terraform`, with the same deny statements. |
+| `portfolio-terraform-apply` | GitHub Actions on `mccomark21/portfolio`, environment `terraform-apply` only | `s3:*` on the site and logs buckets and their objects. Read and write `site/terraform.tfstate` and its lock file. `route53:*` on the site hosted zone. `budgets:*` on the account budgets. `cloudfront:*`, `acm:*` and `logs:*`. No IAM action. The same deny statements as `portfolio-terraform` on the state bucket. |
 
 The `portfolio-deploy` trust policy pins `sub` to `repo:mccomark21/portfolio:ref:refs/heads/main` and `aud` to `sts.amazonaws.com`. It has no wildcard. A wildcard in `sub` lets any GitHub repository assume the role.
 
