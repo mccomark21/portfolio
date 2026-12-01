@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import NavLinks from "@/components/NavLinks";
-import { NAV_ROUTES, SITE_METADATA, SOCIAL_LINKS } from "@/lib/routes";
+import { getAllPosts } from "@/lib/content/loaders";
+import { navRoutes, SITE_METADATA, SOCIAL_LINKS } from "@/lib/routes";
 import "./globals.css";
 
 const bodyFont = DM_Sans({
@@ -33,7 +34,7 @@ export default function RootLayout({
             <Link href="/" className="nav-link-brand font-bold sm:mr-4">
               Portfolio
             </Link>
-            <NavLinks items={NAV_ROUTES} />
+            <NavLinks items={navRoutes(getAllPosts().length)} />
           </nav>
         </header>
         <main className="max-w-5xl mx-auto px-4 py-12">{children}</main>

@@ -6,7 +6,8 @@
  * the TypeScript types on import, which needs Node 22.6 or later.
  *
  * Per-file rules come from the schemas. Rules that need the whole set — a
- * duplicate `featured` rank, a `links.writeup` that resolves — run afterwards.
+ * duplicate `featured` rank, a `links.writeup` that resolves, a post that
+ * duplicates a project — run afterwards.
  *
  * Run: npm run validate:content
  */
@@ -23,6 +24,7 @@ import {
   StaticPageFrontmatterSchema,
 } from "../src/lib/content/schemas.ts";
 import { describeCollision, findDuplicateRanks } from "../src/lib/content/featured.ts";
+import { describeDuplicate, findDuplicatePosts } from "../src/lib/content/duplicates.ts";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 
@@ -132,6 +134,17 @@ function validateWriteupLinks(projects, postSlugs) {
   }
 }
 
+/**
+ * A post with the same repo as a project is a second page about that project.
+ * Every post counts, published or not. The rule lives in
+ * src/lib/content/duplicates.ts.
+ */
+function validateNoDuplicatePosts(posts, projects) {
+  for (const duplicate of findDuplicatePosts(posts, projects)) {
+    fail(`${duplicate.postFile} and ${duplicate.projectFile}`, "repoUrl", describeDuplicate(duplicate));
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Run
 // ---------------------------------------------------------------------------
@@ -145,6 +158,7 @@ validateJsonFile("resume.json", ResumeSchema);
 
 validateFeaturedRanks(projects);
 validateWriteupLinks(projects, new Set(posts.map((p) => p.slug)));
+validateNoDuplicatePosts(posts, projects);
 
 const checked = posts.length + projects.length;
 

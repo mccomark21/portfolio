@@ -32,6 +32,7 @@ The schemas cannot express these rules:
 - The filename is the slug. A project has no `slug` field.
 - `featured` on a project is a rank from 1 to 5, and each rank is unique. `validate:content` rejects a duplicate rank. A project with no `featured` rank shows in the archive only.
 - `links.writeup` on a project is the slug of a post in `content/posts`, not a URL.
+- A project page holds everything about one project. Write about a project in the body of its project file, not in a post. `validate:content` rejects a post whose `repoUrl` is the `repo` of a project.
 
 ## Constraints
 

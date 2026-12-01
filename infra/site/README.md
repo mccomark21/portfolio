@@ -16,15 +16,29 @@ The provider and the backend both assume `portfolio-terraform`, which `infra/boo
 
 ## The viewer request function
 
-The site is a Next.js static export with `trailingSlash: true`. S3 behind Origin Access Control does not resolve folder indexes. The function in `functions/viewer-request.js` does three things:
+The site is a Next.js static export with `trailingSlash: true`. S3 behind Origin Access Control does not resolve folder indexes. The function in `functions/viewer-request.js` does four things:
 
 | Request | Result |
 | --- | --- |
 | `/projects/` | Serves `/projects/index.html`. |
 | `/projects` | 301 to `/projects/`, with the same query string. |
 | `www.markmccomiskey.com/...` | 301 to `https://markmccomiskey.com/...` in one hop, with the slash fix applied. |
+| A moved page, such as `/writing/fantasy-edge/` | 301 to its new path, with the same query string. |
 
 A path whose last segment has a dot, such as `/favicon.ico`, is a file. The function passes it through unchanged.
+
+### Moved pages
+
+`MOVED_PAGES` in `functions/viewer-request.js` is the one list of moved pages. It maps each old path to its new path:
+
+| Old path | New path |
+| --- | --- |
+| `/writing/fantasy-edge/` | `/projects/fantasy-edge/` |
+| `/writing/copilot-bootstrap/` | `/projects/copilot-bootstrap/` |
+
+The old path without the trailing slash, or with `index.html` at the end, reaches the new path in one hop. A `www` request for an old path reaches the apex new path in one hop.
+
+The deploy workflow does not run Terraform. A change to the function goes live only after `terraform apply` in this folder. The deploy deletes the old pages from S3, so apply the function change before the deploy that removes them.
 
 ## The budget alert address
 
