@@ -101,3 +101,56 @@ test("the slash redirect keeps a parameter that has no value", () => {
   const response = handler(viewerEvent("/projects", { querystring: { flag: { value: "" } } }));
   assert.equal(response.headers.location.value, "/projects/?flag");
 });
+
+test("a moved page redirects from its old path to its new path", () => {
+  assert.deepEqual(handler(viewerEvent("/writing/fantasy-edge/")), {
+    statusCode: 301,
+    statusDescription: "Moved Permanently",
+    headers: { location: { value: "/projects/fantasy-edge/" } },
+  });
+  assert.equal(
+    handler(viewerEvent("/writing/copilot-bootstrap/")).headers.location.value,
+    "/projects/copilot-bootstrap/",
+  );
+});
+
+test("a moved page without a trailing slash reaches the new path in one hop", () => {
+  assert.equal(
+    handler(viewerEvent("/writing/fantasy-edge")).headers.location.value,
+    "/projects/fantasy-edge/",
+  );
+  assert.equal(
+    handler(viewerEvent("/writing/copilot-bootstrap")).headers.location.value,
+    "/projects/copilot-bootstrap/",
+  );
+});
+
+test("the moved page redirect keeps the query string", () => {
+  const response = handler(
+    viewerEvent("/writing/fantasy-edge/", {
+      querystring: { utm_source: { value: "x" }, flag: { value: "" } },
+    }),
+  );
+  assert.equal(response.headers.location.value, "/projects/fantasy-edge/?utm_source=x&flag");
+});
+
+test("www on a moved page reaches the apex project URL in one hop", () => {
+  assert.equal(
+    handler(viewerEvent("/writing/copilot-bootstrap/", { host: "www.markmccomiskey.com" })).headers.location.value,
+    "https://markmccomiskey.com/projects/copilot-bootstrap/",
+  );
+  assert.equal(
+    handler(
+      viewerEvent("/writing/fantasy-edge", {
+        host: "www.markmccomiskey.com",
+        querystring: { tag: { value: "model" } },
+      }),
+    ).headers.location.value,
+    "https://markmccomiskey.com/projects/fantasy-edge/?tag=model",
+  );
+});
+
+test("other writing paths do not redirect", () => {
+  assert.equal(handler(viewerEvent("/writing/")).uri, "/writing/index.html");
+  assert.equal(handler(viewerEvent("/writing/another-post/")).uri, "/writing/another-post/index.html");
+});
