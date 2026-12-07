@@ -206,7 +206,7 @@ The project uses Semantic Versioning. [release-please](https://github.com/google
 3. Review and merge the release PR like any other PR.
 4. After that merge, release-please makes the git tag (for example `v0.2.0`) and the GitHub release.
 
-A `feat` commit raises the minor version. A `fix` commit raises the patch version. A breaking change (`feat!:` or a `BREAKING CHANGE:` footer) raises the major version.
+A `feat` commit raises the minor version. A `fix` commit raises the patch version. A breaking change (`feat!:` or a `BREAKING CHANGE:` footer) raises the minor version while the version is below `1.0.0`, and the major version after that. To release `1.0.0`, add a `Release-As: 1.0.0` footer to a commit on `main`.
 
 The release workflow does not deploy. `deploy.yml` deploys each push to `main`, so the merge of a release PR also deploys the site, as any merge does.
 

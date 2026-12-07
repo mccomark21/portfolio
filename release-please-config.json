@@ -3,7 +3,8 @@
   "packages": {
     ".": {
       "release-type": "node",
-      "package-name": "portfolio"
+      "package-name": "portfolio",
+      "bump-minor-pre-major": true
     }
   }
 }
