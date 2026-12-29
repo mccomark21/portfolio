@@ -8,7 +8,7 @@ This stack serves the static export at `https://markmccomiskey.com`.
 | CloudFront distribution | Serves the bucket through Origin Access Control, over HTTPS, at the apex and `www`. `PriceClass_100`. |
 | `portfolio-site-viewer-request` | CloudFront Function. See [The viewer request function](#the-viewer-request-function). |
 | ACM certificate | Covers the apex and `www`. It lives in `us-east-1`, because CloudFront reads certificates only from that region. DNS validates it. |
-| Route 53 records | A and AAAA aliases for the apex and `www`, plus the certificate validation records, in zone `Z10409132A5F5TMYYU7NL`. |
+| Route 53 records | A and AAAA aliases for the apex and `www`, plus the certificate validation records and three DKIM records for Amazon SES, in zone `Z10409132A5F5TMYYU7NL`. |
 | `portfolio-logs-692112934115` | Private bucket for CloudFront standard logging (v2). Objects expire after 90 days. |
 | `monthly-cost-10usd` | The existing account budget. An `import` block adopts it. |
 
@@ -53,7 +53,7 @@ The three budget alerts send email to one address. This repository is public, so
 2. Go to this folder: `cd infra/site`
 3. Set the profile: `export AWS_PROFILE=portfolio`
 4. Initialise: `terraform init`
-5. Review the plan: `terraform plan`. Expect 1 to import, 25 to add, 1 to change, and 0 to destroy. The change adds tags to the budget.
+5. Review the plan: `terraform plan`. Expect 1 to import, 28 to add, 1 to change, and 0 to destroy. The change adds tags to the budget.
 6. Apply: `terraform apply`. The certificate validation can take several minutes.
 7. Plan again: `terraform plan`. Expect "No changes."
 
