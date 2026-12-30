@@ -52,3 +52,20 @@ resource "aws_route53_record" "site" {
     evaluate_target_health = false
   }
 }
+
+# DKIM records for email from this domain. Amazon SES signs the emails, and the
+# mail providers read these records to check the signature. The tokens are
+# public. The SES identity that they belong to is not in this repo.
+resource "aws_route53_record" "ses_dkim" {
+  for_each = toset([
+    "4hsces3nia6jdcbh3ufo7hqj54wsf6n5",
+    "74vgjc5uxzljwx7cjlqu3fsitwyk7frv",
+    "p7pzwiz55yo2mylfhn7ar3tklko7scqx",
+  ])
+
+  zone_id = var.hosted_zone_id
+  name    = "${each.key}._domainkey.${var.domain_name}"
+  type    = "CNAME"
+  records = ["${each.key}.dkim.amazonses.com"]
+  ttl     = 300
+}
